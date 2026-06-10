@@ -143,3 +143,6 @@ vite.config.ts.timestamp-*
 .vite/
 
 .DS_Store
+
+server/cert.pem
+server/key.pem
