@@ -5,7 +5,7 @@ const path = require("path");
 const PORT = 3000;
 const sslOptions = {
   key: fs.readFileSync(path.join(__dirname, "key.pem")),
-  cert: fs.readFileSync(path.join(__dirname, "cert.pem")),
+  cert: fs.readFileSync(path.join(__dirname, "cert.pem"))
 };
 
 const logFile = path.join(__dirname, "..", "logs", "server.log");
@@ -19,30 +19,50 @@ function log(message) {
 }
 
 const server = https.createServer(sslOptions, (req, res) => {
+  log(`******* START *******`);
   log(`REQUEST HEADERS:\n${JSON.stringify(req.headers, null, 2)}`);
 
   const cookie = req.headers.cookie || "";
 
-  if (req.url === "/download") {
-    if (!cookie.includes("myCookie=myValue")) {
+    if (req.url === "/download") {
+    if(!cookie.includes("myCookie=myValue")) {
       res.statusCode = 500;
-      return res.end("Cookie missing");
+
+      log(' REQUEST IS BAD MISSING MYCOOKIE')
+
+      log('Cookie is missing the `myCookie` value in request')
+      log('***** END ****')
+      return res.end("Cookie missing")
+    } else {
+      log(' REQUEST IS GOOD IT HAS MYCOOKIE')
+
     }
     const content = "Hello from server\n";
 
-    log("Sending Set-Cookie: foo=bar on /download");
-    res.writeHead(200, {
+    const responseHeaders = {
       "Content-Type": "text/plain",
       "Content-Disposition": 'attachment; filename="test.txt"',
-      "Set-Cookie": "foo=bar; Max-Age=86400; Path=/",
-    });
+    };
+
+    if (req.headers["x-enable-set-cookie"] === "true") {
+      log("Sending Set-Cookie: foo=bar on /download");
+      responseHeaders["Set-Cookie"] = "foo=bar; Max-Age=86400; Path=/";
+    } else {
+      log("Skipping Set-Cookie on /download (X-Enable-Set-Cookie not set)");
+    }
+
+    res.writeHead(200, responseHeaders);
+
+      log('***** END ****')
 
     return res.end(content);
   }
 
   if (cookie.includes("myCookie=myValue")) {
-    log("Sending Set-Cookie: foo=bar on default route");
-    res.setHeader("Set-Cookie", "foo=bar; Max-Age=86400; Path=/");
+    if (req.headers["x-enable-set-cookie"] === "true") {
+      log("Sending Set-Cookie: foo=bar on default route");
+      res.setHeader("Set-Cookie", "foo=bar; Max-Age=86400; Path=/");
+    }
     res.statusCode = 200;
     res.end("Cookie found");
   } else {
@@ -50,7 +70,16 @@ const server = https.createServer(sslOptions, (req, res) => {
     res.end("Cookie missing");
   }
 
-  log(`RESPONSE HEADERS:\n${JSON.stringify(res.getHeaders(), null, 2)}`);
+  log(
+    `RESPONSE HEADERS:\n${JSON.stringify(
+      res.getHeaders(),
+      null,
+      2
+    )}`
+  );
+
+  log(`******* END *******`);
+
 });
 
 server.listen(PORT, () => {

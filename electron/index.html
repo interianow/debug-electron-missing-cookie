@@ -5,21 +5,55 @@
     <title>
       Cookie Download Test
     </title>
+    <style>
+      #scenarios {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex-basis: 50%;
+      }
+    </style>
   </head>
 
   <body>
     <h1>
       Cookie Download Test
     </h1>
+    <h3>Steps to reproduce the bug</h3>
+    <ol>
+      <li>Clear any existing cookie in <code>~/Library/Application Support/electron-cookie-test/Cookies</code></li>
+      <li>Make sure the "Enable Set-Cookie response" checkbox below is <strong>unchecked</strong></li>
+      <li>Click any button / link below and watch server, they should all say <strong>REQUEST IS GOOD IT HAS MYCOOKIE</strong></li>
+      <li>Check the "Enable Set-Cookie response" checkbox</li>
+      <li>Click any buttons that download from main process or from &lt;a&gt; tag, they should all say <strong>REQUEST IS BAD MISSING MYCOOKIE</strong></li>
+    </ol>
 
+    <p>The following combinations will reproduce the bug</p>
+    <div>
+      <p>Clean Slate + No set-cookie repsonse + download from anywhere = no bug</p>
+      <p>Clean Slate + set-cookie response + download from main process = bug</p>
+      <p>Clean Slate + set-cookie response + download from fetch in renderer process = no bug</p>
+    </div>
+    <label>
+      <input type="checkbox" id="enableSetCookieCheckbox" />
+      Enable Set-Cookie response
+    </label>
+
+<div id="scenarios">
+    <button id="browserfetchBtn">
+      Download via Fetch in renderer process (i.e. native browser fetch)
+    </button>
     <button id="fetchBtn">
-      Download via Fetch
+      Download via Fetch in main process
     </button>
 
     <button id="dlBtn">
-      Download via electron-dl
+      Download via electron-dl in main process
     </button>
-
+<div>
+    <a href="https://myapp.test:3000/download" download="sample.txt">Download file (check request if myCookie exists in request header)</a>
+</div>
+</div>
     <pre id="output"></pre>
 
     <script src="./renderer.js"></script>
